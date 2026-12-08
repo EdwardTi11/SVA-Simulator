@@ -37,7 +37,7 @@ The simulator models four primary forces:
 
 The required mechanism force is approximated by:
 
-$$F = ma + bv + \mu_s N\operatorname{sgn}(v) + mg\sin(\theta)$$
+$$F = ma + bv + \mu_s N\mathrm{sgn}(v) + mg\sin(\theta)$$
 
 Where $m$ is mass, $a$ is acceleration, $b$ is viscous drag, $v$ is velocity, $\mu_s$ is the friction coefficient, and $\theta$ is the incline angle.
 
@@ -77,7 +77,7 @@ The simulator estimates three feedforward gains from synthetic telemetry:
 
 The feedforward voltage is:
 
-$$V_{FF} = k_S\operatorname{sgn}(v_{ref}) + k_Vv_{ref} + k_Aa_{ref} + k_G$$
+$$V_{FF} = k_S\mathrm{sgn}(v_{ref}) + k_Vv_{ref} + k_Aa_{ref} + k_G$$
 
 The $k_G$ term accounts for gravitational bias. Gains are estimated using NumPy's least-squares solver (`np.linalg.lstsq`).
 
@@ -93,7 +93,7 @@ $$V_{FB} = k_Pe(t) + k_I\int e(t)\,dt + k_D\frac{de(t)}{dt}$$
 
 Feedforward and feedback are combined into the final motor command:
 
-$$V_{total} = \operatorname{clip}(V_{FF}+V_{FB},-V_{max},V_{max})$$
+$$V_{total} = \mathrm{clip}(V_{FF}+V_{FB},-V_{max},V_{max})$$
 
 Integral limiting and conditional integration help prevent integral windup during voltage saturation.
 
