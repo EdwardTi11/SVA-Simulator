@@ -1,6 +1,6 @@
 import streamlit as st
 
-from .math_model import RobotParams, simulate_sva_pid
+from math_model import RobotParams, simulate_sva_pid
 
 def main():
     st.set_page_config(page_title="FRC SVA-PID Physics Simulator", layout="wide")
