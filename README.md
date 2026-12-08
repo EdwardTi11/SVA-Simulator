@@ -1,10 +1,10 @@
 # FRC SVA-PID Physics Simulator
 
-A physics-based simulator for modeling an FRC robot mechanism using **System Velocity-Acceleration (SVA) feedforward** and **PID feedback control**.
+A physics-based simulator for modeling an FRC robot mechanism using **Static-Velocity-Acceleration (SVA) feedforward** and **PID feedback control**.
 
-The simulator allows users to adjust physical parameters, generate synthetic telemetry, estimate feedforward gains ($k_S$, $k_V$, $k_A$), and evaluate closed-loop position tracking.
+The simulator allows users to adjust physical parameters, generate synthetic telemetry, estimate feedforward gains ($k_S$, $k_V$, $k_A$, $k_G$), and evaluate closed-loop position tracking.
 
-Built with Python, NumPy, Pandas, and Streamlit.
+Built with Python, NumPy, Pandas, Altair, and Streamlit.
 
 ## Features
 
@@ -21,6 +21,7 @@ Built with Python, NumPy, Pandas, and Streamlit.
 .
 ├── sim.py           # Streamlit dashboard
 ├── math_model.py    # Physics, regression, and PID simulation
+├── plot_graph.py    # Altair visualization utilities
 ├── pyproject.toml   # Project dependencies
 ├── uv.lock          # Locked dependency versions
 └── README.md
@@ -47,25 +48,25 @@ $$N = mg\cos(\theta)$$
 
 Force is converted into motor voltage using a configurable voltage-per-Newton scaling factor.
 
-## Adjustable Parameters
+## Parameters
 
-Parameters are defined in the `RobotParams` dataclass in `math_model.py` and exposed through the Streamlit interface.
+Parameters are defined in the `RobotParams` dataclass in `math_model.py`. Core physical, trajectory, and controller parameters are exposed via sliders in `sim.py`, while environment constants use fixed defaults.
 
-| Category | Parameter | Default |
-|---|---|---:|
-| Physical | `mass_kg` | 45.0 |
-| Physical | `mu_static` | 0.08 |
-| Physical | `viscous_drag` | 18.0 |
-| Physical | `gravity` | 9.81 |
-| Physical | `incline_deg` | 0.0 |
-| Physical | `voltage_per_n` | 0.035 |
-| Simulation | `dt` | 0.02 s |
-| Simulation | `duration` | 2.5 s |
-| Simulation | `target_pos` | 5.0 rot |
-| Simulation | `u_max` | 12.0 V |
-| PID | `kp` | 4.0 |
-| PID | `ki` | 0.5 |
-| PID | `kd` | 0.2 |
+| Category | Parameter | Default | UI Control |
+|---|---|---:|:---:|
+| Physical | `mass_kg` | 45.0 kg | Slider |
+| Physical | `mu_static` | 0.08 | Slider |
+| Physical | `incline_deg` | 0.0° | Slider |
+| Trajectory | `target_pos` | 5.0 rot | Slider |
+| Trajectory | `duration` | 2.5 s | Slider |
+| PID | `kp` | 4.0 | Slider |
+| PID | `ki` | 0.5 | Slider |
+| PID | `kd` | 0.2 | Slider |
+| Fixed Constant | `viscous_drag` | 18.0 | Fixed |
+| Fixed Constant | `gravity` | 9.81 m/s² | Fixed |
+| Fixed Constant | `voltage_per_n` | 0.035 V/N | Fixed |
+| Fixed Constant | `dt` | 0.02 s | Fixed |
+| Fixed Constant | `u_max` | 12.0 V | Fixed |
 
 ## SVA Feedforward Regression
 
