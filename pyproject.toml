@@ -1,17 +1,10 @@
 [project]
 name = "sva-simulator"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-authors = [
-    { name = "Edward Titov", email = "edward11titov@gmail.com" }
+requires-python = ">=3.14"
+dependencies = [
+    "streamlit>=1.68.0",
 ]
-requires-python = ">=3.14.5"
-dependencies = []
 
-[project.scripts]
-sva-simulator = "sva_simulator:main"
-
-[build-system]
-requires = ["uv_build>=0.12.10,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false
