@@ -5,16 +5,19 @@ import pandas as pd
 
 @dataclass(frozen=True)
 class RobotParams:
+    # Tunable UI parameters
     mass_kg: float = 45.0          # Robot / moving carriage mass (kg)
     mu_static: float = 0.08        # Static / Coulomb friction coefficient (-)
-    viscous_drag: float = 18.0     # Viscous damping / back-EMF drag (N*s/m or equiv)
-    gravity: float = 9.81          # Gravitational acceleration (m/s^2)
     incline_deg: float = 0.0       # Slope/incline angle (deg; 0 = flat, 90 = vertical lift)
-    voltage_per_n: float = 0.035   # Motor command scaling (V per N)
-    dt: float = 0.02               # Simulation time step (s)
     duration: float = 2.5          # Simulation total duration (s)
     target_pos: float = 5.0        # Target trajectory displacement (rotations)
-    u_max: float = 12.0            # Max motor voltage magnitude (V)
+
+    # Fixed physical / RoboRIO constants
+    viscous_drag: float = 18.0     # Viscous damping / back-EMF drag
+    gravity: float = 9.81          # Standard Earth gravity (m/s^2)
+    voltage_per_n: float = 0.035   # Motor command scaling (V per N)
+    dt: float = 0.02               # Standard 50 Hz RoboRIO loop period (s)
+    u_max: float = 12.0            # Standard 12V FRC battery limit (V)
 
 
 def make_sample_log(params: RobotParams) -> pd.DataFrame:

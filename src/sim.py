@@ -7,35 +7,33 @@ def main():
     st.set_page_config(page_title="FRC SVA-PID Physics Simulator", layout="wide")
 
     st.title("FRC SVA-PID Physics Simulator")
-    st.caption("Adjust robot physical constants and simulation settings to regress kS, kV, and kA and simulate closed-loop SVA-PID tracking.")
+    st.caption(
+        "Adjust robot physical constants and trajectory settings to regress kS, kV, and kA and simulate closed-loop SVA-PID tracking."
+    )
 
-    # Robot parameters
+    # Robot Physical Parameters
     st.sidebar.header("Robot Physical Parameters")
     mass_kg = st.sidebar.slider("Robot Weight / Mass (kg)", 5.0, 120.0, 45.0, 1.0)
     mu_static = st.sidebar.slider("Static Friction (mu_s)", 0.0, 0.5, 0.08, 0.01)
-    viscous_drag = st.sidebar.slider("Viscous Drag", 0.0, 60.0, 18.0, 0.5)
-    gravity = st.sidebar.slider("Gravity (m/s^2)", 0.0, 20.0, 9.81, 0.05)
     incline_deg = st.sidebar.slider("Incline / Tilt (deg)", -45.0, 90.0, 0.0, 1.0)
-    voltage_per_n = st.sidebar.slider("Voltage per Newton (V/N)", 0.005, 0.200, 0.035, 0.005, format="%.3f")
-    u_max = st.sidebar.slider("Max Voltage Limit (V)", 2.0, 24.0, 12.0, 0.5)
 
     # Trajectory
-    st.sidebar.header("Trajectory & Time Step")
+    st.sidebar.header("Trajectory")
     target_pos = st.sidebar.slider("Target Position (rot)", 0.5, 20.0, 5.0, 0.5)
     duration = st.sidebar.slider("Duration (s)", 1.0, 10.0, 2.5, 0.25)
-    dt = st.sidebar.select_slider("Time Step dt (s)", [0.005, 0.01, 0.02, 0.05], value=0.02)
 
-    # PID
+    # PID Feedback Gains
     st.sidebar.header("PID Feedback Gains")
     kp = st.sidebar.slider("kP (Proportional)", 0.0, 20.0, 4.0, 0.1)
     ki = st.sidebar.slider("kI (Integral)", 0.0, 10.0, 0.5, 0.1)
     kd = st.sidebar.slider("kD (Derivative)", 0.0, 5.0, 0.2, 0.05)
 
     params = RobotParams(
-        mass_kg=mass_kg, mu_static=mu_static,
-        viscous_drag=viscous_drag, gravity=gravity,
-        incline_deg=incline_deg, voltage_per_n=voltage_per_n,
-        dt=dt, duration=duration, target_pos=target_pos, u_max=u_max,
+        mass_kg=mass_kg,
+        mu_static=mu_static,
+        incline_deg=incline_deg,
+        duration=duration,
+        target_pos=target_pos,
     )
 
     results = simulate_sva_pid(params, kp, ki, kd)
