@@ -1,64 +1,10 @@
 import streamlit as st
-import altair as alt
 
 from math_model import RobotParams, simulate_sva_pid
 from plot_graph import create_chart
 
 def main():
     st.set_page_config(page_title="FRC SVA-PID Physics Simulator", layout="wide")
-
-    # Theme
-    dark = st.sidebar.toggle("🌙 Dark Mode", value=False)
-
-    if dark:
-        st.markdown("""
-            <style>
-                .stApp {
-                    background-color: #0E1117;
-                    color: #F1F5F9;
-                }
-
-                [data-testid="stSidebar"] {
-                    background-color: #171B24;
-                }
-
-                /* Sidebar headings and labels */
-                [data-testid="stSidebar"] h1,
-                [data-testid="stSidebar"] h2,
-                [data-testid="stSidebar"] h3,
-                [data-testid="stSidebar"] p,
-                [data-testid="stSidebar"] label,
-                [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
-                    color: #F1F5F9 !important;
-                }
-
-                /* Toolbar */
-                [data-testid="stHeader"],
-                [data-testid="stToolbar"] {
-                    background-color: #0E1117;
-                }
-
-                /* Metrics */
-                [data-testid="stMetric"] {
-                    background-color: #1E2430;
-                    padding: 12px;
-                    border-radius: 10px;
-                }
-
-                [data-testid="stMetricLabel"] {
-                    color: #AAB4C5;
-                }
-
-                [data-testid="stMetricValue"] {
-                    color: #FFFFFF;
-                }
-
-                /* Main headings */
-                h1, h2, h3 {
-                    color: #F1F5F9 !important;
-                }
-            </style>
-        """, unsafe_allow_html=True)
 
     st.title("FRC SVA-PID Physics Simulator")
     st.caption("Adjust robot physical constants and simulation settings to regress kS, kV, and kA and simulate closed-loop SVA-PID tracking.")
@@ -112,11 +58,19 @@ def main():
 
     with left:
         st.subheader("Position Tracking (Rotations)")
-        st.altair_chart(create_chart(results["pos_chart"], dark), width='stretch')
+        st.altair_chart(
+            create_chart(results["pos_chart"]),
+            width="stretch",
+            theme="streamlit"
+        )
 
     with right:
         st.subheader("Control Effort Split (Volts)")
-        st.altair_chart(create_chart(results["effort_chart"], dark), width='stretch')
+        st.altair_chart(
+            create_chart(results["effort_chart"]),
+            width="stretch",
+            theme="streamlit"
+        )
 
 if __name__ == "__main__":
     main()
