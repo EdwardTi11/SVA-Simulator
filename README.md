@@ -52,6 +52,14 @@ streamlit run src/sim.py
 
 Streamlit will provide a local URL to access the interactive dashboard.
 
+## Running Tests
+
+Run the test suite:
+
+```bash
+uv run pytest
+```
+
 ## Usage
 Once the Streamlit dashboard opens in your browser, use the sidebar sliders to configure mechanism parameters (`mass_kg`, `mu_static`, `incline_deg`, `target_pos`, `duration`) and PID gains (`kp`, `ki`, `kd`). The dashboard automatically estimates SVA feedforward gains ($k_S, k_V, k_A, k_G$) and plots closed-loop position tracking and voltage effort.
 
