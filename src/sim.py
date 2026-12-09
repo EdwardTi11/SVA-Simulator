@@ -25,7 +25,6 @@ def main():
     # PID Feedback Gains
     st.sidebar.header("PID Feedback Gains")
     kp = st.sidebar.slider("kP (Proportional)", 0.0, 20.0, 4.0, 0.1)
-    ki = st.sidebar.slider("kI (Integral)", 0.0, 10.0, 0.5, 0.1)
     kd = st.sidebar.slider("kD (Derivative)", 0.0, 5.0, 0.2, 0.05)
 
     params = RobotParams(
@@ -36,7 +35,7 @@ def main():
         target_pos=target_pos,
     )
 
-    results = simulate_sva_pid(params, kp, ki, kd)
+    results = simulate_sva_pid(params, kp, kd, ki=0.0)
 
     # Metrics
     cols = st.columns(5)

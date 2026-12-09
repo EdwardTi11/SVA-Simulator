@@ -115,7 +115,7 @@ def build_reference_profile(duration: float, dt: float, target_pos: float):
     return t, pos_ref, vel_ref, acc_ref
 
 
-def simulate_sva_pid(params: RobotParams, kp: float, ki: float, kd: float) -> dict:
+def simulate_sva_pid(params: RobotParams, kp: float, kd: float, ki: float = 0.0) -> dict:
     """Run closed-loop SVA-PID simulation using physical robot parameters."""
     df = make_sample_log(params)
     fitted = fit_sva_from_physics(df, params)
