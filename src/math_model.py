@@ -66,10 +66,16 @@ def fit_sva_from_physics(df: pd.DataFrame, params: RobotParams) -> dict[str, flo
     if "acceleration" in df.columns and not np.allclose(df["acceleration"].to_numpy(dtype=float), 0.0):
         acc = df["acceleration"].to_numpy(dtype=float)
     else:
-        time = df["time"].to_numpy(dtype=float) if "time" in df.columns else np.arange(len(vel)) * params.dt
-        dt_arr = np.diff(time, prepend=time[0] - params.dt)
-        dt_arr = np.where(dt_arr <= 0.0, params.dt, dt_arr)
-        acc = np.gradient(vel, dt_arr)
+        if "time" in df.columns and len(vel) > 1:
+            time = df["time"].to_numpy(dtype=float)
+            if np.all(np.diff(time) > 0.0):
+                acc = np.gradient(vel, time)
+            else:
+                acc = np.gradient(vel, params.dt)
+        else:
+            acc = np.gradient(vel, params.dt)
+
+    acc = np.nan_to_num(acc, nan=0.0, posinf=0.0, neginf=0.0)
 
     theta = np.radians(params.incline_deg)
     normal_force = max(params.mass_kg * params.gravity * np.cos(theta), 1e-6)
