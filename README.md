@@ -18,13 +18,18 @@ Built with Python, NumPy, Pandas, Altair, and Streamlit.
 ## Project Structure
 
 ```text
-.
-├── sim.py           # Streamlit dashboard
-├── math_model.py    # Physics, regression, and PID simulation
-├── plot_graph.py    # Altair visualization utilities
-├── pyproject.toml   # Project dependencies
-├── uv.lock          # Locked dependency versions
-└── README.md
+├── src/
+│   ├── math_model.py       # Physics, regression, and PID simulation
+│   ├── plot_graph.py       # Altair visualization utilities
+│   └── sim.py              # Streamlit dashboard
+├── tests/
+│   └── test_math_model.py  # Unit tests for math_model.py
+├── .gitignore
+├── AI_LOG.md
+├── DESIGN.md
+├── pyproject.toml          # Project dependencies & pytest config
+├── README.md
+└── uv.lock                 # Locked dependency versions
 ```
 
 ## Installation
