@@ -18,6 +18,6 @@
 
 ### December 10, 2026 - Refactor code to utilize mechanisms
 * **Tool:** Gemini
-* **What I asked for:** Align math calculations with real code from mechanisms, and allow them to varry.
+* **What I asked for:** Align math calculations with real code from mechanisms.
 * **What I kept:** Kept the code for `control.py`, `physics.py`, and `sysid.py`.
-* **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Faclon 500 motors, as they are not as used in MorTorq Robotics.
+* **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Falcon 500 motors, as they are not as used as much as Kraken X60 in MorTorq Robotics. Also added `filter_mode=None` to ensure that the user doesn't accidently break the

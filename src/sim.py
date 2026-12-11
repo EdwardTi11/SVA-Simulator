@@ -20,11 +20,7 @@ def main() -> None:
         "Mechanism Type",
         options=["Elevator", "Drivetrain", "Arm"],
         index=0,
-    )
-    motor_name = st.sidebar.selectbox(
-        "Motor",
-        options=list(MOTORS.keys()),
-        index=0,
+        filter_mode=None,
     )
     gear_ratio = st.sidebar.slider("Gear Ratio (G)", 1.0, 100.0, 10.0, 0.5)
     mass_kg = st.sidebar.slider("Mass (kg)", 2.0, 120.0, 20.0, 1.0)
@@ -43,7 +39,7 @@ def main() -> None:
 
     cfg = PlantConfig(
         mechanism=mechanism,
-        motor_name=motor_name,
+        motor_name="Kraken X60",
         gear_ratio=gear_ratio,
         mass_kg=mass_kg,
         mu_static=mu_static,
@@ -99,11 +95,11 @@ def main() -> None:
     left, right = st.columns(2)
     with left:
         st.subheader("Position Trajectory")
-        st.altair_chart(create_chart(sim_out["pos_chart"]), use_container_width=True, theme="streamlit")
+        st.altair_chart(create_chart(sim_out["pos_chart"]), width='stretch', theme="streamlit")
 
     with right:
         st.subheader("Control Effort Split (Volts)")
-        st.altair_chart(create_chart(sim_out["effort_chart"]), use_container_width=True, theme="streamlit")
+        st.altair_chart(create_chart(sim_out["effort_chart"]), width='stretch', theme="streamlit")
 
 if __name__ == "__main__":
     main()
