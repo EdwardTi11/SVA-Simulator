@@ -1,29 +1,31 @@
 # FRC SVA-PID Physics Simulator
 
-A physics-based simulator for modeling an FRC robot mechanism using **Static-Velocity-Acceleration (SVA) feedforward** and **PID feedback control**.
+A physics-based simulator for modeling FRC robot mechanisms (**Drivetrain**, **Elevator**, and **Arm**) using **Static-Velocity-Acceleration (SVA) feedforward** and **PID / LQR feedback control**.
 
-The simulator allows users to adjust physical parameters, generate synthetic telemetry, estimate feedforward gains ($k_S$, $k_V$, $k_A$, $k_G$), and evaluate closed-loop position tracking.
+The simulator allows users to configure mechanism hardware and trajectory settings, run WPILib-style System Identification (SysId) characterization routines, estimate feedforward gains ($k_S$, $k_V$, $k_A$, $k_G$) via ordinary least squares (OLS), and evaluate closed-loop tracking performance.
 
-Built with Python, NumPy, Pandas, Altair, and Streamlit.
+Built with Python, SciPy, NumPy, Pandas, Altair, and Streamlit.
 
 ## Features
 
-- **Physics Modeling:** Simulates mass, friction, viscous drag, and gravity.
-- **SVA Feedforward:** Estimates $k_S$, $k_V$, and $k_A$ through least-squares regression.
-- **PID Control:** Implements proportional, integral, and derivative feedback.
-- **Trajectory Generation:** Generates smooth quintic reference trajectories.
-- **Interactive Dashboard:** Adjust physical parameters and control gains using Streamlit.
-- **Performance Metrics:** Displays position RMSE and maximum tracking error.
+- **Mechanism Physics Modeling:** Simulates Drivetrain, Elevator, and Arm dynamics with Kraken X60 motor specs, gear ratios, mechanism geometry, friction, and gravity compensation.
+- **SysId & OLS Regression:** Runs quasistatic and dynamic characterization routines and estimates $k_S$, $k_V$, $k_A$, and $k_G$.
+- **Trajectory & LQR/PID Control:** Generates smooth quintic reference trajectories and supports LQR gain synthesis alongside feedback control.
+- **Interactive Dashboard:** Adjust mechanism parameters, trajectory targets, and control gains using Streamlit.
+- **Performance Metrics:** Displays position RMSE and maximum tracking error alongside position and control-effort charts.
 
 ## Project Structure
 
 ```text
 ├── src/
-│   ├── math_model.py       # Physics, regression, and PID simulation
+│   ├── controls/
+│   │   ├── control.py      # Quintic trajectory, LQR synthesis & closed-loop simulation
+│   │   ├── physics.py      # PlantConfig, motor specs & step_plant dynamics
+│   │   └── sysid.py        # SysId routine & OLS SVA gain regression
 │   ├── plot_graph.py       # Altair visualization utilities
 │   └── sim.py              # Streamlit dashboard
 ├── tests/
-│   └── test_math_model.py  # Unit tests for math_model.py
+│   └── test_math.py        # Unit tests for physics, SysId, and control modules
 ├── .gitignore
 ├── AI_LOG.md
 ├── DESIGN.md
@@ -49,13 +51,15 @@ Install dependencies:
 uv sync
 ```
 
+## Usage:
+
 Run the simulator:
 
 ```bash
-streamlit run src/sim.py
+uv run streamlit run src/sim.py
 ```
 
-Streamlit will provide a local URL to access the interactive dashboard.
+Once the Streamlit dashboard opens in your browser, use the sidebar to select the mechanism type (`Elevator`, `Drivetrain`, `Arm`) and configure hardware, trajectory, and gain settings (`gear_ratio`, `mass_kg`, `mu_static`, radius/length, `target_pos`, `duration`, `kp`, `kd`). The dashboard fits SVA feedforward gains from SysId data and plots closed-loop position tracking and voltage effort.
 
 ## Running Tests
 
@@ -64,8 +68,5 @@ Run the test suite:
 ```bash
 uv run pytest
 ```
-
-## Usage
-Once the Streamlit dashboard opens in your browser, use the sidebar sliders to configure mechanism parameters (`mass_kg`, `mu_static`, `incline_deg`, `target_pos`, `duration`) and PID gains (`kp`, `ki`, `kd`). The dashboard automatically estimates SVA feedforward gains ($k_S, k_V, k_A, k_G$) and plots closed-loop position tracking and voltage effort.
 
 **Built as a high school robotics engineering final project.**
