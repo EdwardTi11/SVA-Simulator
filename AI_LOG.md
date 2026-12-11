@@ -15,3 +15,9 @@
 * **What I asked for:** Resolve the `np.gradient` division-by-zero error and test failures reported by `pytest`.
 * **What I kept:** Kept the `fit_sva_from_physics` gradient and `NaN` sanitization fix, which resolved the `LinAlgError` and `np.gradient` warnings.
 * **What I changed:** Relaxed the `RMSE` (and final-position tolerance) in `test_simulate_sva_pid_tracks_target` to match realistic tracking behavior for `kI=0`.
+
+### December 10, 2026 - Refactor code to utilize mechanisms
+* **Tool:** Gemini
+* **What I asked for:** Align math calculations with real code from mechanisms, and allow them to varry.
+* **What I kept:** Kept the code for `control.py`, `physics.py`, and `sysid.py`.
+* **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Faclon 500 motors, as they are not as used in MorTorq Robotics.
