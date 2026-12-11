@@ -1,9 +1,38 @@
 import streamlit as st
 
 from controls.control import simulate_closed_loop, synthesize_lqr_gains
-from controls.physics import MOTORS, PlantConfig, get_true_constants
-from plot_graph import create_chart
+from controls.physics import PlantConfig, get_true_constants
 from controls.sysid import fit_sva_gains, run_sysid_routine
+from plot_graph import create_chart
+
+# Safe physical bounds per mechanism so SysId never stalls and units stay intuitive
+LIMITS = {
+    "Elevator": {
+        "ratio": (4.0, 35.0, 12.0, 0.5),
+        "mass": (2.0, 25.0, 10.0, 0.5),
+        "radius_label": "Spool Radius (m)",
+        "radius": (0.015, 0.06, 0.025, 0.005),
+        "target_label": "Target Height (m)",
+        "target": (0.1, 2.0, 1.0, 0.05),
+    },
+    "Drivetrain": {
+        "ratio": (3.0, 16.0, 6.75, 0.05),
+        "mass": (30.0, 80.0, 55.0, 1.0),
+        "radius_label": "Wheel Radius (m)",
+        "radius": (0.03, 0.10, 0.05, 0.005),
+        "target_label": "Target Distance (m)",
+        "target": (0.5, 10.0, 2.0, 0.25),
+    },
+    "Arm": {
+        "ratio": (20.0, 150.0, 50.0, 1.0),
+        "mass": (1.0, 20.0, 6.0, 0.5),
+        "radius_label": "Arm COM Length (m)",
+        "radius": (0.15, 0.80, 0.40, 0.01),
+        "target_label": "Target Angle (rad)",
+        "target": (0.2, 3.14, 1.57, 0.05),
+    },
+}
+
 
 def main() -> None:
     st.set_page_config(page_title="FRC SVA-PID Physics Simulator", layout="wide")
@@ -22,19 +51,28 @@ def main() -> None:
         index=0,
         filter_mode=None,
     )
-    gear_ratio = st.sidebar.slider("Gear Ratio (G)", 1.0, 100.0, 10.0, 0.5)
-    mass_kg = st.sidebar.slider("Mass (kg)", 2.0, 120.0, 20.0, 1.0)
-    mu_static = st.sidebar.slider("Static Friction (mu_s)", 0.0, 0.6, 0.10, 0.01)
+    lim = LIMITS[mechanism]
 
-    radius_label = "Arm COM Length (m)" if mechanism == "Arm" else "Wheel / Spool Radius (m)"
-    default_radius = 0.45 if mechanism == "Arm" else 0.05
-    radius_m = st.sidebar.slider(radius_label, 0.01, 1.50, default_radius, 0.01)
+    gear_ratio = st.sidebar.slider(
+        "Gear Ratio (G)", *lim["ratio"], key=f"ratio_{mechanism}"
+    )
+    mass_kg = st.sidebar.slider(
+        "Mass (kg)", *lim["mass"], key=f"mass_{mechanism}"
+    )
+    mu_static = st.sidebar.slider("Static Friction (mu_s)", 0.0, 0.35, 0.10, 0.01)
+    radius_m = st.sidebar.slider(
+        lim["radius_label"], *lim["radius"], key=f"radius_{mechanism}"
+    )
 
     # Trajectory & Control Controls
     st.sidebar.header("Trajectory & Control")
-    target_pos = st.sidebar.slider("Target Position", 0.25, 20.0, 2.0, 0.25)
+    target_pos = st.sidebar.slider(
+        lim["target_label"], *lim["target"], key=f"target_{mechanism}"
+    )
     duration = st.sidebar.slider("Duration (s)", 1.0, 10.0, 2.5, 0.25)
-    loop_type = st.sidebar.selectbox("Control Mode", options=["Position", "Velocity"], index=0)
+    loop_type = st.sidebar.selectbox(
+        "Control Mode", options=["Position"], index=0, filter_mode=None
+    )
     auto_lqr = st.sidebar.checkbox("Auto-synthesize LQR gains", value=True)
 
     cfg = PlantConfig(
@@ -64,8 +102,8 @@ def main() -> None:
         default_kp = 4.0
         default_kd = 0.2
 
-    kp = st.sidebar.slider("kP", 0.0, 50.0, float(min(default_kp, 50.0)), 0.1)
-    kd = st.sidebar.slider("kD", 0.0, 10.0, float(min(default_kd, 10.0)), 0.05)
+    kp = st.sidebar.slider("kP", 0.0, 150.0, float(min(default_kp, 150.0)), 0.1)
+    kd = st.sidebar.slider("kD", 0.0, 25.0, float(min(default_kd, 25.0)), 0.05)
 
     sim_out = simulate_closed_loop(
         cfg=cfg,
@@ -76,6 +114,7 @@ def main() -> None:
     )
 
     # Fitted SVA Metrics
+    unit_suffix = " (rad)" if mechanism == "Arm" else " (m)"
     sva_cols = st.columns(4)
     sva_metrics = [
         ("Fitted kS (V)", f"{fitted['ks']:.3f}", f"Theory: {true_gains['ks']:.3f}"),
@@ -88,18 +127,19 @@ def main() -> None:
 
     # Tracking Error Metrics
     err_cols = st.columns(2)
-    err_cols[0].metric("Position RMSE", f"{sim_out['rmse']:.4f}")
-    err_cols[1].metric("Max Abs Error", f"{sim_out['max_err']:.4f}")
+    err_cols[0].metric(f"Position RMSE{unit_suffix}", f"{sim_out['rmse']:.4f}")
+    err_cols[1].metric(f"Max Abs Error{unit_suffix}", f"{sim_out['max_err']:.4f}")
 
     # Charts
     left, right = st.columns(2)
     with left:
         st.subheader("Position Trajectory")
-        st.altair_chart(create_chart(sim_out["pos_chart"]), width='stretch', theme="streamlit")
+        st.altair_chart(create_chart(sim_out["pos_chart"]), width="stretch", theme="streamlit")
 
     with right:
         st.subheader("Control Effort Split (Volts)")
-        st.altair_chart(create_chart(sim_out["effort_chart"]), width='stretch', theme="streamlit")
+        st.altair_chart(create_chart(sim_out["effort_chart"]), width="stretch", theme="streamlit")
+
 
 if __name__ == "__main__":
     main()

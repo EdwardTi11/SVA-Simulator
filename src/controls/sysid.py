@@ -3,31 +3,38 @@ import pandas as pd
 
 from .physics import DT, PlantConfig, _sgn, step_plant
 
-def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 7.0, ramp_rate: float = 1.0) -> pd.DataFrame:
-    pos = vel = 0.0
-    rows: list[tuple[float, float, float, float]] = []
+def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: float = 1.5) -> pd.DataFrame:
+    segments: list[pd.DataFrame] = []
     t = 0.0
 
-    # 1. Quasistatic forward & reverse ramps
+    # 1. Quasistatic forward & reverse ramps (reset state before each test)
     for direction in (1.0, -1.0):
+        pos = vel = 0.0
+        rows: list[tuple[float, float, float, float]] = []
         steps = max(1, int(round(step_voltage / (ramp_rate * DT))))
         for k in range(1, steps + 1):
             v = direction * min(step_voltage, k * ramp_rate * DT)
             pos, vel, _ = step_plant(pos, vel, v, cfg)
             t += DT
             rows.append((t, v, pos, vel))
+        seg = pd.DataFrame(rows, columns=["time", "voltage", "position", "velocity"])
+        seg["acceleration"] = np.gradient(seg["velocity"].to_numpy(dtype=float), DT)
+        segments.append(seg)
 
-    # 2. Dynamic forward & reverse steps
+    # 2. Dynamic forward & reverse steps (reset state before each test)
     for direction in (1.0, -1.0):
+        pos = vel = 0.0
+        rows = []
         v = direction * step_voltage
-        for _ in range(25):
+        for _ in range(40):
             pos, vel, _ = step_plant(pos, vel, v, cfg)
             t += DT
             rows.append((t, v, pos, vel))
+        seg = pd.DataFrame(rows, columns=["time", "voltage", "position", "velocity"])
+        seg["acceleration"] = np.gradient(seg["velocity"].to_numpy(dtype=float), DT)
+        segments.append(seg)
 
-    df = pd.DataFrame(rows, columns=["time", "voltage", "position", "velocity"])
-    df["acceleration"] = np.gradient(df["velocity"].to_numpy(dtype=float), DT)
-    return df
+    return pd.concat(segments, ignore_index=True)
 
 def fit_sva_gains(df: pd.DataFrame, mechanism: str) -> dict[str, float]:
     moving = df[df["velocity"].abs() > 1e-3].copy()
@@ -38,19 +45,42 @@ def fit_sva_gains(df: pd.DataFrame, mechanism: str) -> dict[str, float]:
     vel = moving["velocity"].to_numpy(dtype=float)
     acc = moving["acceleration"].to_numpy(dtype=float)
     volts = moving["voltage"].to_numpy(dtype=float)
-    sgn_v = np.array([_sgn(v) for v in vel], dtype=float)
 
-    cols = [sgn_v, vel, acc]
-    if mechanism == "Elevator":
+    cols = [np.sign(vel), vel, acc]
+
+    if mechanism == "Drivetrain":
+        pass
+    elif mechanism == "Elevator":
         cols.append(np.ones_like(vel))
     elif mechanism == "Arm":
         cols.append(np.cos(pos))
+    else:
+        raise ValueError(f"Unsupported mechanism: {mechanism}")
 
     design = np.column_stack(cols)
-    coeffs, _, _, _ = np.linalg.lstsq(design, volts, rcond=None)
 
-    ks = float(max(0.0, coeffs[0]))
-    kv = float(max(1e-6, coeffs[1]))
-    ka = float(max(1e-6, coeffs[2]))
-    kg = float(coeffs[3]) if len(coeffs) > 3 else 0.0
-    return {"ks": ks, "kv": kv, "ka": ka, "kg": kg}
+    valid = np.isfinite(design).all(axis=1) & np.isfinite(volts)
+    design, volts = design[valid], volts[valid]
+
+    if len(volts) < design.shape[1]:
+        raise ValueError("Insufficient valid sysid samples.")
+
+    scales = np.linalg.norm(design, axis=0)
+    if np.any(scales < 1e-12):
+        raise ValueError("Degenerate sysid design matrix.")
+
+    coeffs, _, rank, _ = np.linalg.lstsq(
+        design / scales, volts, rcond=None
+    )
+
+    if rank < design.shape[1]:
+        raise ValueError("Sysid data cannot independently identify all gains.")
+
+    coeffs /= scales
+
+    return {
+        "ks": float(max(0.0, coeffs[0])),
+        "kv": float(max(1e-6, coeffs[1])),
+        "ka": float(max(1e-6, coeffs[2])),
+        "kg": float(coeffs[3]) if len(coeffs) > 3 else 0.0,
+    }
