@@ -25,8 +25,8 @@
 ### December 11, 2026 - Resolve oscillation UI in the code
 * **Tool:** GitHub Copilot (GPT-6 Luna)
 * **What I asked for:** Fix the mathematical calculations to ensure that the graph output doesn't oscillate or give out an error.
-* **What I kept:** Kept the code for `physics.py`.
-* **What I changed:** Nothing, as it worked as intended.
+* **What I kept:** Kept the code for `physics.py`, and also the edge-case arm test.
+* **What was solved:** Breaking the simulation step into smaller substeps keeps the math smooth and prevents the mechanism from blowing up or oscillating when changing fast, while friction checks keep it from jittering when stopped.
 
 ### December 11, 2026 - Simplify code base
 * **Tool:** GitHub Copilot (MAI-code-2-flash)
