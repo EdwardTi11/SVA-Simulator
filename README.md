@@ -59,7 +59,7 @@ Run the simulator:
 uv run streamlit run src/sim.py
 ```
 
-Once the Streamlit dashboard opens in your browser, use the sidebar to select the mechanism type (`Elevator`, `Drivetrain`, `Arm`) and configure hardware, trajectory, and gain settings (`gear_ratio`, `mass_kg`, `mu_static`, radius/length, `target_pos`, `duration`, `kp`, `kd`). The dashboard fits SVA feedforward gains from SysId data and plots closed-loop position tracking and voltage effort.
+https://github.com/user-attachments/assets/88092335-3160-4800-8046-4ccb23e1179a
 
 ## Running Tests
 
