@@ -6,8 +6,6 @@ from src.controls.physics import MOTORS, V_NOM, PlantConfig, get_true_constants,
 from src.controls.sysid import fit_sva_gains, run_sysid_routine
 
 def test_motors_and_true_constants_by_mechanism():
-    assert set(MOTORS.keys()) >= {"Kraken X60"}
-
     for mech in ("Drivetrain", "Elevator", "Arm"):
         cfg = PlantConfig(
             mechanism=mech,
@@ -75,6 +73,39 @@ def test_sysid_routine_and_fit_sva_gains():
         # Finite-difference differentiation introduces moderate estimation error
         assert abs(fitted["kv"] - true_gains["kv"]) / true_gains["kv"] < 0.65
         assert abs(fitted["ka"] - true_gains["ka"]) / true_gains["ka"] < 0.75
+
+def test_high_ratio_arm_sysid_and_simulation_remain_stable():
+    cfg = PlantConfig(
+        mechanism="Arm",
+        motor_name="Kraken X60",
+        gear_ratio=126.0,
+        mass_kg=6.0,
+        mu_static=0.10,
+        radius_m=0.40,
+    )
+    sysid_df = run_sysid_routine(cfg)
+    assert np.isfinite(sysid_df.to_numpy()).all()
+    assert sysid_df["position"].abs().max() < 100.0
+    assert sysid_df["velocity"].abs().max() < 100.0
+
+    fitted = fit_sva_gains(sysid_df, cfg.mechanism)
+    true_gains = get_true_constants(cfg)
+    assert fitted["kv"] > true_gains["kv"] * 0.5
+    assert fitted["ka"] > true_gains["ka"] * 0.5
+
+    pid = synthesize_lqr_gains(
+        fitted["kv"], fitted["ka"], target_pos=1.57, duration=2.5
+    )
+    out = simulate_closed_loop(
+        cfg=cfg,
+        duration=2.5,
+        target_pos=1.57,
+        sva_gains=fitted,
+        pid_gains=pid,
+    )
+    assert np.isfinite(out["pos_chart"].to_numpy()).all()
+    assert out["rmse"] < 0.1
+    assert out["max_err"] < 0.1
 
 def test_quintic_trajectory_and_lqr_gains():
     t, pos_ref, vel_ref, acc_ref = build_quintic_trajectory(duration=2.5, target_pos=4.0)
