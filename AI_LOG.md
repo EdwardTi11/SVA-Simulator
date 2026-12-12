@@ -20,7 +20,7 @@
 * **Tool:** Gemini
 * **What I asked for:** Align math calculations with real code from mechanisms.
 * **What I kept:** Kept the code for `control.py`, `physics.py`, and `sysid.py`.
-* **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Falcon 500 motors, as they are not as used as much as Kraken X60 in MorTorq Robotics. Also added `filter_mode=None` to ensure that the user doesn't accidently break the
+* **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Falcon 500 motors, as they are not as used as much as Kraken X60 in MorTorq Robotics. Also added `filter_mode=None` to ensure that the user doesn't accidently break the UI by typing in something that is not in the above dropbox.
 
 ### December 11, 2026 - Resolve oscillation UI in the code
 * **Tool:** GitHub Copilot (GPT-6 Luna)
@@ -33,3 +33,9 @@
 * **What I asked for:** Uses the code-simplifier skill made by Anthropic to ensure simplicity of the codebase
 * **What I kept:** Kept the code for `control.py` and `sysid.py`.
 * **What I changed:** Removed the changes to `plot_graph.py`.
+
+### December 11, 2026 — Docstrings and Inline Comments
+* **Tool:** Gemini
+* **What I asked for:** Add comments and docstrings to `control.py`, `physics.py`, `sysid.py`, and `tests/test_math.py`.
+* **What I kept:** Kept clear function docstrings and comments explaining key physics, numerical stability (such as sub-stepping, zero-order hold discretization, anti-windup, and least-squares scaling), and test assertions.
+* **What I changed/rejected:** Reviewed and edited wording to match my own understanding and make sure I can explain every commented line during code review.
