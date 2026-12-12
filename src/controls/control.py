@@ -2,15 +2,19 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import expm, solve_discrete_are
 
-from .physics import DT, V_NOM, PlantConfig, _gravity_voltage, _sgn, step_plant
+from .physics import DT, V_NOM, PlantConfig, gravity_voltage, sgn, step_plant
 
 def build_quintic_trajectory(
     duration: float,
     target_pos: float,
     dt: float = DT,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Build a smooth path of motion from 0 to target_pos.
+    Returns arrays for time, position, velocity, and acceleration.
+    """
     step_count = max(1, int(np.ceil(duration / dt)))
     t = np.linspace(0.0, duration, step_count + 1)
+    # Complete the move within 75% of duration (at least 0.5s) so motion settles
     move_time = max(0.5, duration * 0.75)
     tau = np.clip(t / move_time, 0.0, 1.0)
     s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5
@@ -27,13 +31,17 @@ def synthesize_lqr_gains(
     dt: float = DT,
     loop_type: str = "Position",
 ) -> dict[str, float]:
+    """Auto-tuning PID numbers from a motor's physical limits and a smooth path.
+    Returns a dict with 'kp', 'ki', and 'kd'.
+    """
+    # Floor kv and ka to avoid division by zero or singular state matrices
     kv_safe = max(kv, 1e-3)
     ka_safe = max(ka, 1e-3)
 
     a_mat = np.array([[0.0, 1.0], [0.0, -kv_safe / ka_safe]], dtype=float)
     b_mat = np.array([[0.0], [1.0 / ka_safe]], dtype=float)
 
-    # Discretize continuous state-space model via zero-order hold
+    # Discretize continuous state-space model via zero-order hold using matrix exponential
     n = 2
     aug = np.zeros((n + 1, n + 1), dtype=float)
     aug[:n, :n] = a_mat
@@ -42,6 +50,7 @@ def synthesize_lqr_gains(
     a_d = aug_exp[:n, :n]
     b_d = aug_exp[:n, n:]
 
+    # Scale Bryson's rule weights by trajectory magnitude and nominal voltage
     vel_ref = build_quintic_trajectory(duration, target_pos, dt)[2]
     q_pos = max(0.01 * abs(target_pos), 1e-4)
     q_vel = max(0.05 * float(np.max(np.abs(vel_ref))), 1e-4)
@@ -64,6 +73,9 @@ def simulate_closed_loop(
     sva_gains: dict[str, float],
     pid_gains: dict[str, float],
 ) -> dict:
+    """Simulate closed-loop SVA feedforward + PID/PD feedback on the mechanism (plant).
+    Returns RMSE, max error, and DataFrames for position and control effort charts.
+    """
     ks = sva_gains["ks"]
     kv = sva_gains["kv"]
     ka = sva_gains["ka"]
@@ -84,11 +96,12 @@ def simulate_closed_loop(
         deriv = (err - prev_err) / DT
         prev_err = err
 
-        u_grav_ff = _gravity_voltage(pos_ref[i], kg, cfg.mechanism)
-        u_ff = ks * _sgn(vel_ref[i]) + kv * vel_ref[i] + ka * acc_ref[i] + u_grav_ff
+        u_grav_ff = gravity_voltage(pos_ref[i], kg, cfg.mechanism)
+        u_ff = ks * sgn(vel_ref[i]) + kv * vel_ref[i] + ka * acc_ref[i] + u_grav_ff
 
         trial_int = integral + err * DT if ki > 0 else 0.0
         u_total = float(np.clip(u_ff + kp * err + ki * trial_int + kd * deriv, -V_NOM, V_NOM))
+        # Conditional integration (anti-windup): only accumulate when not saturated
         if ki > 0 and abs(u_total) < V_NOM:
             integral = trial_int
 
