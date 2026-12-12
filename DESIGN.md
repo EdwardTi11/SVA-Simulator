@@ -19,6 +19,9 @@ I chose **Streamlit** as a practical way to build an interactive Python dashboar
 #### 3.1. Rejected Approach: Monolithic `math_model.py` with Incline Angle
 An earlier iteration grouped physics, OLS gain fitting, trajectory generation, and closed-loop simulation into a single `math_model.py` file using a generic incline angle (`incline_deg`) and `RobotParams`. While useful for getting an initial end-to-end prototype running quickly, it treats mechanism geometry too generally compared to dedicated `Drivetrain`, `Elevator`, and `Arm` models calculated differently according to the files in `src/controls/`.
 
+#### 3.2. Alternative Approach: WPILib Simulation with AdvantageScope
+Using WPILib simulation with AdvantageScope aligns with MorTorq's Java robot codebase and is well-suited for close-to-hardware tuning and log inspection. However, it introduces extra project/AdvantageScope setup overhead compared to a lightweight Python + Streamlit tool, which is faster to iterate with for quick early build-season estimates.
+
 ## 4. Limitations & Trade-Offs
 - **Finite-Difference Differentiation & Step Noise:** Computing velocity and acceleration via `np.gradient` on discrete step/ramp data introduces boundary and step-edge estimation error, which can pull fitted $k_A$ values away from theoretical constants.
 - **Discrete Simulation & Hardware Simplifications:** The plant uses discrete-time steps and simplified friction/gravity models rather than full multi-body dynamics or real RIO/CAN bus latency, so gains serve as a starting point rather than a replacement for on-robot tuning.
