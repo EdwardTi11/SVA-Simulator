@@ -69,4 +69,8 @@ Run the test suite:
 uv run pytest
 ```
 
+Running this command should output 7 passed.
+
+These 7 tests verify the end-to-end workflow across mechanisms (synthetic SysId telemetry -> gain fitting -> LQR synthesis -> quintic trajectory generation -> closed-loop simulation), along with edge cases such as low-mass, small-spool elevators and stability/tracking on high-gear-ratio arms.
+
 **Built as a high school robotics engineering final project.**
