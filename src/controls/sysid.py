@@ -1,9 +1,27 @@
 import numpy as np
 import pandas as pd
 
-from .physics import DT, PlantConfig, _sgn, get_true_constants, step_plant
+from .physics import DT, PlantConfig, get_true_constants, step_plant
 
-def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: float = 1.5) -> pd.DataFrame:
+def _make_segment(
+    rows: list[tuple[float, float, float, float]],
+    sample_dt: float,
+) -> pd.DataFrame:
+    segment = pd.DataFrame(
+        rows,
+        columns=["time", "voltage", "position", "velocity"],
+    )
+    segment["acceleration"] = np.gradient(
+        segment["velocity"].to_numpy(dtype=float),
+        sample_dt,
+    )
+    return segment
+
+def run_sysid_routine(
+    cfg: PlantConfig,
+    step_voltage: float = 10.0,
+    ramp_rate: float = 1.5,
+) -> pd.DataFrame:
     segments: list[pd.DataFrame] = []
     t = 0.0
     true_gains = get_true_constants(cfg)
@@ -20,9 +38,7 @@ def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: f
             pos, vel, _ = step_plant(pos, vel, v, cfg)
             t += DT
             rows.append((t, v, pos, vel))
-        seg = pd.DataFrame(rows, columns=["time", "voltage", "position", "velocity"])
-        seg["acceleration"] = np.gradient(seg["velocity"].to_numpy(dtype=float), DT)
-        segments.append(seg)
+        segments.append(_make_segment(rows, DT))
 
     # 2. Dynamic forward & reverse steps (reset state before each test)
     for direction in (1.0, -1.0):
@@ -37,24 +53,17 @@ def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: f
                 t += transient_dt
                 transient_rows.append((t, v, pos, vel))
 
-            transient = pd.DataFrame(
-                transient_rows, columns=["time", "voltage", "position", "velocity"]
-            )
-            transient["acceleration"] = np.gradient(
-                transient["velocity"].to_numpy(dtype=float), transient_dt
-            )
-            segments.append(transient)
+            segments.append(_make_segment(transient_rows, transient_dt))
 
         rows: list[tuple[float, float, float, float]] = []
         for _ in range(40):
             pos, vel, _ = step_plant(pos, vel, v, cfg)
             t += DT
             rows.append((t, v, pos, vel))
-        seg = pd.DataFrame(rows, columns=["time", "voltage", "position", "velocity"])
-        seg["acceleration"] = np.gradient(seg["velocity"].to_numpy(dtype=float), DT)
-        segments.append(seg)
+        segments.append(_make_segment(rows, DT))
 
     return pd.concat(segments, ignore_index=True)
+
 
 def fit_sva_gains(df: pd.DataFrame, mechanism: str) -> dict[str, float]:
     moving = df[df["velocity"].abs() > 1e-3].copy()
@@ -68,13 +77,11 @@ def fit_sva_gains(df: pd.DataFrame, mechanism: str) -> dict[str, float]:
 
     cols = [np.sign(vel), vel, acc]
 
-    if mechanism == "Drivetrain":
-        pass
-    elif mechanism == "Elevator":
+    if mechanism == "Elevator":
         cols.append(np.ones_like(vel))
     elif mechanism == "Arm":
         cols.append(np.cos(pos))
-    else:
+    elif mechanism != "Drivetrain":
         raise ValueError(f"Unsupported mechanism: {mechanism}")
 
     design = np.column_stack(cols)

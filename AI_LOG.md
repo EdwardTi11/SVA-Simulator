@@ -23,7 +23,13 @@
 * **What I changed:** Changed the folder from math to controls to prevent colliding with Python's built-in `math` module. Also removed NEO and Falcon 500 motors, as they are not as used as much as Kraken X60 in MorTorq Robotics. Also added `filter_mode=None` to ensure that the user doesn't accidently break the
 
 ### December 11, 2026 - Resolve oscillation UI in the code
-* **Tool:** Copilot (GPT-6 Luna)
+* **Tool:** GitHub Copilot (GPT-6 Luna)
 * **What I asked for:** Fix the mathematical calculations to ensure that the graph output doesn't oscillate or give out an error.
 * **What I kept:** Kept the code for `physics.py`.
 * **What I changed:** Nothing, as it worked as intended.
+
+### December 11, 2026 - Simplify code base
+* **Tool:** GitHub Copilot (MAI-code-2-flash)
+* **What I asked for:** Uses the code-simplifier skill made by Anthropic to ensure simplicity of the codebase
+* **What I kept:** Kept the code for `control.py` and `sysid.py`.
+* **What I changed:** Removed the changes to `plot_graph.py`.

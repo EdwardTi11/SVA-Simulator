@@ -4,14 +4,19 @@ from scipy.linalg import expm, solve_discrete_are
 
 from .physics import DT, V_NOM, PlantConfig, _gravity_voltage, _sgn, step_plant
 
-def build_quintic_trajectory(duration: float, target_pos: float, dt: float = DT):
-    t = np.arange(0.0, duration, dt)
+def build_quintic_trajectory(
+    duration: float,
+    target_pos: float,
+    dt: float = DT,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    step_count = max(1, int(np.ceil(duration / dt)))
+    t = np.linspace(0.0, duration, step_count + 1)
     move_time = max(0.5, duration * 0.75)
     tau = np.clip(t / move_time, 0.0, 1.0)
     s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5
     pos_ref = target_pos * s
-    vel_ref = np.gradient(pos_ref, dt)
-    acc_ref = np.gradient(vel_ref, dt)
+    vel_ref = np.gradient(pos_ref, t)
+    acc_ref = np.gradient(vel_ref, t)
     return t, pos_ref, vel_ref, acc_ref
 
 def synthesize_lqr_gains(
@@ -37,7 +42,7 @@ def synthesize_lqr_gains(
     a_d = aug_exp[:n, :n]
     b_d = aug_exp[:n, n:]
 
-    _, vel_ref, _ = build_quintic_trajectory(duration, target_pos, dt)[1:]
+    vel_ref = build_quintic_trajectory(duration, target_pos, dt)[2]
     q_pos = max(0.01 * abs(target_pos), 1e-4)
     q_vel = max(0.05 * float(np.max(np.abs(vel_ref))), 1e-4)
     r_eff = max(V_NOM, 0.1)

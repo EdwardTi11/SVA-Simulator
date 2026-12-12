@@ -70,9 +70,6 @@ def main() -> None:
         lim["target_label"], *lim["target"], key=f"target_{mechanism}"
     )
     duration = st.sidebar.slider("Duration (s)", 1.0, 10.0, 2.5, 0.25)
-    loop_type = st.sidebar.selectbox(
-        "Control Mode", options=["Position"], index=0, filter_mode=None
-    )
     auto_lqr = st.sidebar.checkbox("Auto-synthesize LQR gains", value=True)
 
     cfg = PlantConfig(
@@ -94,7 +91,7 @@ def main() -> None:
             ka=fitted["ka"],
             target_pos=target_pos,
             duration=duration,
-            loop_type=loop_type,
+            loop_type="Position",
         )
         default_kp = round(lqr["kp"], 2)
         default_kd = round(lqr["kd"], 3)
