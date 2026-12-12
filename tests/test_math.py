@@ -107,6 +107,46 @@ def test_high_ratio_arm_sysid_and_simulation_remain_stable():
     assert out["rmse"] < 0.1
     assert out["max_err"] < 0.1
 
+def test_elevator_slider_boundary_sysid_and_simulation_track_target():
+    cfg = PlantConfig(
+        mechanism="Elevator",
+        motor_name="Kraken X60",
+        gear_ratio=35.0,
+        mass_kg=2.0,
+        mu_static=0.10,
+        radius_m=0.015,
+    )
+    target_pos = 0.25
+    duration = 2.5
+
+    sysid_df = run_sysid_routine(cfg)
+    assert np.isfinite(sysid_df.to_numpy()).all()
+
+    fitted = fit_sva_gains(sysid_df, cfg.mechanism)
+    true_gains = get_true_constants(cfg)
+
+    lqr = synthesize_lqr_gains(
+        fitted["kv"], fitted["ka"], target_pos=target_pos, duration=duration
+    )
+    pid = {
+        "kp": float(min(round(lqr["kp"], 2), 150.0)),
+        "ki": 0.0,
+        "kd": float(min(round(lqr["kd"], 3), 25.0)),
+    }
+    out = simulate_closed_loop(
+        cfg=cfg,
+        duration=duration,
+        target_pos=target_pos,
+        sva_gains=fitted,
+        pid_gains=pid,
+    )
+
+    assert np.isfinite(out["pos_chart"].to_numpy()).all()
+    assert abs(fitted["kv"] - true_gains["kv"]) / true_gains["kv"] < 0.65
+    assert abs(fitted["ka"] - true_gains["ka"]) / true_gains["ka"] < 0.75
+    assert out["rmse"] < 0.01
+    assert out["max_err"] < 0.01
+
 def test_quintic_trajectory_and_lqr_gains():
     t, pos_ref, vel_ref, acc_ref = build_quintic_trajectory(duration=2.5, target_pos=4.0)
     assert len(t) == len(pos_ref) == len(vel_ref) == len(acc_ref)
