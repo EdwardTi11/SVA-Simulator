@@ -59,15 +59,23 @@ def step_plant(pos: float, vel: float, voltage: float, cfg: PlantConfig) -> tupl
     ka_safe = max(ka, 1e-6)
 
     u = float(np.clip(voltage, -V_NOM, V_NOM))
-    u_grav = _gravity_voltage(pos, kg, cfg.mechanism)
-    net_no_motion = u - u_grav
+    # Substep the explicit update so fast motor time constants remain stable.
+    substeps = max(1, int(np.ceil(DT * kv / ka_safe / 0.1)))
+    sub_dt = DT / substeps
+    acc = 0.0
 
-    if abs(vel) < 1e-3 and abs(net_no_motion) <= ks:
-        return pos, 0.0, 0.0
+    for _ in range(substeps):
+        u_grav = _gravity_voltage(pos, kg, cfg.mechanism)
+        net_no_motion = u - u_grav
 
-    acc = (net_no_motion - ks * _sgn(vel) - kv * vel) / ka_safe
-    next_vel = vel + acc * DT
-    if abs(next_vel) < 1e-3 and abs(net_no_motion) <= ks:
-        next_vel = 0.0
-    next_pos = pos + next_vel * DT
-    return next_pos, next_vel, acc
+        if abs(vel) < 1e-3 and abs(net_no_motion) <= ks:
+            return pos, 0.0, 0.0
+
+        acc = (net_no_motion - ks * _sgn(vel) - kv * vel) / ka_safe
+        next_vel = vel + acc * sub_dt
+        if abs(next_vel) < 1e-3 and abs(net_no_motion) <= ks:
+            next_vel = 0.0
+        pos += next_vel * sub_dt
+        vel = next_vel
+
+    return pos, vel, acc
