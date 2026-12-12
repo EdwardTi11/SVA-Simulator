@@ -53,15 +53,21 @@ def get_true_constants(cfg: PlantConfig) -> dict[str, float]:
     return {"ks": ks, "kv": kv, "ka": ka, "kg": kg}
 
 
-def step_plant(pos: float, vel: float, voltage: float, cfg: PlantConfig) -> tuple[float, float, float]:
+def step_plant(
+    pos: float,
+    vel: float,
+    voltage: float,
+    cfg: PlantConfig,
+    dt: float = DT,
+) -> tuple[float, float, float]:
     gains = get_true_constants(cfg)
     ks, kv, ka, kg = gains["ks"], gains["kv"], gains["ka"], gains["kg"]
     ka_safe = max(ka, 1e-6)
 
     u = float(np.clip(voltage, -V_NOM, V_NOM))
     # Substep the explicit update so fast motor time constants remain stable.
-    substeps = max(1, int(np.ceil(DT * kv / ka_safe / 0.1)))
-    sub_dt = DT / substeps
+    substeps = max(1, int(np.ceil(dt * kv / ka_safe / 0.1)))
+    sub_dt = dt / substeps
     acc = 0.0
 
     for _ in range(substeps):

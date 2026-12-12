@@ -1,11 +1,14 @@
 import numpy as np
 import pandas as pd
 
-from .physics import DT, PlantConfig, _sgn, step_plant
+from .physics import DT, PlantConfig, _sgn, get_true_constants, step_plant
 
 def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: float = 1.5) -> pd.DataFrame:
     segments: list[pd.DataFrame] = []
     t = 0.0
+    true_gains = get_true_constants(cfg)
+    time_constant = true_gains["ka"] / max(true_gains["kv"], 1e-6)
+    transient_dt = min(DT, time_constant / 10.0)
 
     # 1. Quasistatic forward & reverse ramps (reset state before each test)
     for direction in (1.0, -1.0):
@@ -24,8 +27,25 @@ def run_sysid_routine(cfg: PlantConfig, step_voltage: float = 10.0, ramp_rate: f
     # 2. Dynamic forward & reverse steps (reset state before each test)
     for direction in (1.0, -1.0):
         pos = vel = 0.0
-        rows = []
         v = direction * step_voltage
+
+        if transient_dt < DT:
+            transient_rows: list[tuple[float, float, float, float]] = []
+            transient_steps = max(1, int(np.ceil(5.0 * time_constant / transient_dt)))
+            for _ in range(transient_steps):
+                pos, vel, _ = step_plant(pos, vel, v, cfg, dt=transient_dt)
+                t += transient_dt
+                transient_rows.append((t, v, pos, vel))
+
+            transient = pd.DataFrame(
+                transient_rows, columns=["time", "voltage", "position", "velocity"]
+            )
+            transient["acceleration"] = np.gradient(
+                transient["velocity"].to_numpy(dtype=float), transient_dt
+            )
+            segments.append(transient)
+
+        rows: list[tuple[float, float, float, float]] = []
         for _ in range(40):
             pos, vel, _ = step_plant(pos, vel, v, cfg)
             t += DT
