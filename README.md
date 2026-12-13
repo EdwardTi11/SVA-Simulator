@@ -36,7 +36,7 @@ Built with Python, SciPy, NumPy, Pandas, Altair, and Streamlit.
 
 ## Installation
 
-**Requirements:** Python 3.10+ and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+**Requirements:** Python 3.14+ and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 Clone the repository:
 
