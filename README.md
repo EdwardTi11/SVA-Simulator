@@ -29,8 +29,8 @@ Built with Python, SciPy, NumPy, Pandas, Altair, and Streamlit.
 ├── .gitignore
 ├── AI_LOG.md
 ├── DESIGN.md
-├── pyproject.toml          # Project dependencies & pytest config
 ├── README.md
+├── pyproject.toml          # Project dependencies & pytest config
 └── uv.lock                 # Locked dependency versions
 ```
 
